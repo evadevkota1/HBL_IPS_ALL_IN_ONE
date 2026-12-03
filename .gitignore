@@ -1,0 +1,19 @@
+
+# Temporary uploaded documents
+uploads/
+
+# Generated forms
+outputs/
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Mac system files
+.DS_Store
+
+# Secret configuration
+.env
+
+# Confidential bank account information
+bank_ac_numbers.xlsx

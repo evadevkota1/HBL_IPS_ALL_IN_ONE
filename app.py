@@ -2,6 +2,7 @@ import os
 import re
 import uuid
 from datetime import datetime
+import base64
 
 from flask import (
     Flask,
@@ -57,23 +58,33 @@ os.makedirs(
 
 app = Flask(__name__)
 
-app.secret_key = (
-    "panchakanya-ips-form-filler"
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "local-development-only"
 )
-
 
 # =========================================================
 # BANK DATA
 # =========================================================
 
-BANK_FILE = os.path.join(
-    APP_DIR,
-    "bank_ac_numbers.xlsx"
-)
+SECRET_BANK_FILE = "/etc/secrets/bank_ac_numbers.xlsx.b64"
 
-BANK_DATA = load_bank_data(
-    BANK_FILE
-)
+if os.path.exists(SECRET_BANK_FILE):
+    BANK_FILE = "/tmp/bank_ac_numbers.xlsx"
+
+    with open(SECRET_BANK_FILE, "rb") as f:
+        encoded_data = f.read()
+
+    with open(BANK_FILE, "wb") as f:
+        f.write(base64.b64decode(encoded_data))
+
+else:
+    BANK_FILE = os.environ.get(
+        "BANK_DATA_FILE",
+        os.path.join(APP_DIR, "bank_ac_numbers.xlsx")
+    )
+
+BANK_DATA = load_bank_data(BANK_FILE)
 
 
 # =========================================================
@@ -748,7 +759,7 @@ if __name__ == "__main__":
     )
 
     app.run(
-        host="0.0.0.0",
-        port=port,
-        debug=True
+    host="0.0.0.0",
+    port=port,
+    debug=False
     )
