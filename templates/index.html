@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HBL NCHL-IPS Auto-Filler</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <span class="badge">HBL</span>
+    <h1>NCHL-IPS Fund Transfer Form — Auto Filler</h1>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="notice">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+      <h2>Upload a document (Insurance / Custom Duty)</h2>
+      <p style="color:#6b6b6b; font-size:14px;">
+        Upload an insurance form or Nepal Customs Declaration Form (PDF, JPG or PNG).
+        For customs duty, the tool uses the full customs office name written on the declaration (including ICP / ICD) as creditor,
+        takes the <b>Total declaration</b> as the payment amount, uses the customs
+        reference/date, and matches the importer to your saved sender bank account.
+      </p>
+      <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+        <div class="field" style="margin-bottom:14px;">
+          <label for="document_type">Document Type</label>
+          <select id="document_type" name="document_type">
+            <option value="insurance">Insurance Form</option>
+            <option value="custom_duty">Customs Declaration / Custom Office</option>
+          </select>
+        </div>
+        <div class="dropzone">
+          <div>Drop the document here, or choose a file</div>
+          <input type="file" name="insurance_form" accept=".pdf,.jpg,.jpeg,.png" required>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Read form &amp; continue →</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Self Transfer (account to account)</h2>
+      <p style="color:#6b6b6b; font-size:14px;">
+        No document needed. Pick the <b>From</b> and <b>To</b> account from your bank account
+        Excel (company accounts, insurance accounts, Trimurti and every other name in the list),
+        type the amount, and the form is filled with the amount in words.
+      </p>
+      <form action="{{ url_for('self_transfer') }}" method="post">
+        <div class="grid">
+          <div class="field full">
+            <label for="from_account">From (Sender account)</label>
+            <select id="from_account" name="from_account" required>
+              <option value="">— choose sender account —</option>
+              {% for a in accounts %}
+              <option value="{{ loop.index0 }}">{{ a.name }} — {{ a.bank }}{% if a.branch %} {{ a.branch }}{% endif %} — {{ a.account }}{% if a.note %} ({{ a.note }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field full">
+            <label for="to_account">To (Beneficiary account)</label>
+            <select id="to_account" name="to_account" required>
+              <option value="">— choose beneficiary account —</option>
+              {% for a in accounts %}
+              <option value="{{ loop.index0 }}">{{ a.name }} — {{ a.bank }}{% if a.branch %} {{ a.branch }}{% endif %} — {{ a.account }}{% if a.note %} ({{ a.note }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="amount">Amount (NPR)</label>
+            <input type="text" id="amount" name="amount" inputmode="decimal" placeholder="e.g. 500000" required>
+          </div>
+          <div class="field">
+            <label for="other_information">Other Information (optional)</label>
+            <input type="text" id="other_information" name="other_information">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Continue with self transfer →</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>How it works</h2>
+      <ol style="font-size:14px; color:#444; line-height:1.7;">
+        <li>Upload the insurer's policy document.</li>
+        <li>The tool extracts the required beneficiary/sender details and amount.</li>
+        <li>It matches the insurer and company against your saved bank account list and pre-fills
+            the NCHL-IPS form — you review and correct anything before generating.</li>
+        <li>Download the filled PDF, ready to print and sign.</li>
+      </ol>
+      <p class="flag">Note: scanned documents sometimes have stamps or watermarks over the amount
+        or date — always double-check those two fields on the review screen before submitting to
+        the bank.</p>
+    </div>
+  </main>
+</body>
+</html>

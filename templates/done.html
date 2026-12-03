@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Done — HBL NCHL-IPS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <span class="badge">HBL</span>
+    <h1>NCHL-IPS Fund Transfer Form — Auto Filler</h1>
+  </header>
+  <main>
+    <div class="card">
+      <div class="success-icon">✓</div>
+      <h2 style="border:none;">Form generated</h2>
+      <p style="color:#444; font-size:14px;">Your NCHL-IPS Fund Transfer Form has been filled as an HTML form. Open it to check the layout, then print or save it as PDF from your browser if needed.</p>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('download', filename=filename) }}">⬇ Download filled HBL HTML form</a>
+        <a class="btn secondary" href="{{ url_for('index') }}">Fill another form</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="grid" style="font-size:14px;">
+        <div><b>Branch:</b> {{ data.branch }}</div>
+        <div><b>Date:</b> {{ data.date }}</div>
+        <div><b>Amount:</b> NPR {{ data.amount_figure }}</div>
+        <div class="full"><b>Amount in words:</b> {{ data.amount_words }}</div>
+        <div class="full"><b>Beneficiary:</b> {{ data.creditor_name }} — {{ data.ben_bank_name }} {{ data.ben_branch }} — {{ data.ben_account }}</div>
+        <div class="full"><b>Sender:</b> {{ data.sender_name }} — {{ data.sender_account }}</div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

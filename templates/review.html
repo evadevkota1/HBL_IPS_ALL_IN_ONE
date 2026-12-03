@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Review &amp; Fill — HBL NCHL-IPS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <span class="badge">HBL</span>
+    <h1>NCHL-IPS Fund Transfer Form — Auto Filler</h1>
+  </header>
+  <main>
+    <div class="notice">
+      {% if data.document_type == "self_transfer" %}
+      Self transfer: sender and beneficiary were taken from the accounts you chose. Please verify both
+      accounts and the amount before generating.
+      {% else %}
+      Auto-extracted from the uploaded document. Please verify the amount before generating.
+      {% endif %}
+      Custom Duty uses the <b>full customs office name</b> from the declaration (e.g. Birgunj Customs Office ICP / ICD) as creditor, leaves beneficiary
+      bank/branch/account blank, and uses the customs reference/date shown on the declaration.
+    </div>
+
+    <form action="{{ url_for('generate') }}" method="post">
+      <div class="card">
+        <h2>2. Fund transfer detail</h2>
+        <div class="grid">
+          <div class="field">
+            <label>Sending Branch</label>
+            <input type="text" name="branch" value="{{ data.branch }}">
+          </div>
+          <div class="field">
+            <label>Date (DD/MM/YYYY)</label>
+            <input type="text" name="date" value="{{ data.date }}">
+          </div>
+          <div class="field">
+            <label>Amount in Figure (NPR)</label>
+            <input type="text" name="amount_figure" value="{{ data.amount_figure }}">
+          </div>
+          <div class="field">
+            <label>Purpose</label>
+            <select name="purpose">
+              {% if data.document_type == "custom_duty" %}
+              <option value="custom_duty" selected>Others — Custom Office</option>
+              {% elif data.document_type == "self_transfer" %}
+              <option value="self_transfer" selected>Others — Self Transfer</option>
+              {% else %}
+              <option value="insurance" selected>Insurance (INSU)</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="field full">
+            <label>Amount in Words</label>
+            <textarea name="amount_words" rows="2">{{ data.amount_words }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Beneficiary</h2>
+        {% if accounts %}
+        <label>Change beneficiary — pick any account from the Excel</label>
+        <select onchange="pickAccount(this.value,'ben')">
+          <option value="">— keep current —</option>
+          {% for a in accounts %}
+          <option value="{{ loop.index0 }}">{{ a.name }} — {{ a.bank }} {{ a.branch }} — {{ a.account }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        {% if insurer_matches %}
+        <label>Best matches found in the insurance bank list — click to use</label>
+        <div class="match-list">
+          {% for s, m in insurer_matches %}
+          <div class="match" onclick="fillBen('{{ m.insurer|e }}','{{ m.bank|e }}','{{ m.branch|e }}','{{ m.account|e }}')">
+            {{ m.insurer }} — {{ m.bank }} {{ m.branch }} — {{ m.account }}
+            <span class="score">{{ (s*100)|round|int }}% match</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="grid" style="margin-top:14px;">
+          <div class="field full">
+            <label>Creditor Name</label>
+            <input type="text" id="creditor_name" name="creditor_name" value="{{ data.creditor_name }}">
+          </div>
+          <div class="field">
+            <label>Beneficiary's Bank Name</label>
+            <input type="text" id="ben_bank_name" name="ben_bank_name" value="{{ data.ben_bank_name }}">
+          </div>
+          <div class="field">
+            <label>Branch</label>
+            <input type="text" id="ben_branch" name="ben_branch" value="{{ data.ben_branch }}">
+          </div>
+          <div class="field full">
+            <label>Beneficiary's Account Number</label>
+            <input type="text" id="ben_account" name="ben_account" value="{{ data.ben_account }}">
+          </div>
+          <div class="field">
+            <label>Beneficiary's Code</label>
+            <input type="text" id="beneficiary_code" name="beneficiary_code" value="{{ data.beneficiary_code }}">
+          </div>
+          <div class="field">
+            <label>Transaction Reference</label>
+            <input type="text" id="transaction_reference" name="transaction_reference" value="{{ data.transaction_reference }}">
+          </div>
+          <div class="field full">
+            <label>Other Information</label>
+            <input type="text" id="other_information" name="other_information" value="{{ data.other_information|default('') }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Sender (applicant)</h2>
+        {% if accounts %}
+        <label>Change sender — pick any account from the Excel</label>
+        <select onchange="pickAccount(this.value,'snd')">
+          <option value="">— keep current —</option>
+          {% for a in accounts %}
+          <option value="{{ loop.index0 }}">{{ a.name }} — {{ a.bank }} {{ a.branch }} — {{ a.account }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        {% if company_matches %}
+        <label>Best matches found in the bank account list — click to use</label>
+        <div class="match-list">
+          {% for s, m in company_matches %}
+          <div class="match" onclick="fillSender('{{ m.name|e }}','{{ m.account|e }}','{{ m.branch|e }}')">
+            {{ m.name }} — {{ m.bank }} {{ m.branch }} — {{ m.account }}
+            <span class="score">{{ (s*100)|round|int }}% match</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="grid" style="margin-top:14px;">
+          <div class="field full">
+            <label>Sender's Name</label>
+            <input type="text" id="sender_name" name="sender_name" value="{{ data.sender_name }}">
+          </div>
+          <div class="field full">
+            <label>Sender's Account No.</label>
+            <input type="text" id="sender_account" name="sender_account" value="{{ data.sender_account }}">
+          </div>
+          <div class="field full">
+            <label>Address</label>
+            <input type="text" name="address" value="{{ data.address }}">
+          </div>
+          <div class="field">
+            <label>Tel</label>
+            <input type="text" name="tel" value="{{ data.tel }}">
+          </div>
+          <div class="field">
+            <label>Mobile</label>
+            <input type="text" name="mobile" value="{{ data.mobile }}">
+          </div>
+          <div class="field full">
+            <label>E-mail</label>
+            <input type="text" name="email" value="{{ data.email }}">
+          </div>
+        </div>
+      </div>
+
+      <!-- Customs declaration date is shown beside Beneficiary's Code on the final form. -->
+      {% if data.document_type == "custom_duty" %}
+      <input type="hidden" name="customs_date" value="{{ data.customs_date|default('') }}">
+      {% endif %}
+
+      <div class="actions">
+        <a class="btn secondary" href="{{ url_for('index') }}">← Start over</a>
+        <button class="btn" type="submit">Generate filled HBL HTML form →</button>
+      </div>
+    </form>
+
+    <details class="card">
+      <summary>Show raw extracted text (debug)</summary>
+      <pre>{{ raw_text }}</pre>
+    </details>
+  </main>
+
+  <script>
+    const ALL_ACCOUNTS = {{ (accounts or [])|tojson }};
+    function pickAccount(i, who) {
+      if (i === '') return;
+      const a = ALL_ACCOUNTS[parseInt(i, 10)];
+      if (!a) return;
+      if (who === 'ben') {
+        document.getElementById('creditor_name').value = a.name.toUpperCase();
+        document.getElementById('ben_bank_name').value = a.bank;
+        document.getElementById('ben_branch').value = a.branch;
+        document.getElementById('ben_account').value = a.account;
+      } else {
+        document.getElementById('sender_name').value = a.name.toUpperCase();
+        document.getElementById('sender_account').value = a.account;
+      }
+    }
+    function fillBen(name, bank, branch, account) {
+      document.getElementById('creditor_name').value = name;
+      document.getElementById('ben_bank_name').value = bank;
+      document.getElementById('ben_branch').value = branch;
+      document.getElementById('ben_account').value = account;
+    }
+    function fillSender(name, account, branch) {
+      document.getElementById('sender_name').value = name;
+      document.getElementById('sender_account').value = account;
+      document.querySelector('input[name="branch"]').value = branch;
+    }
+  </script>
+</body>
+</html>
